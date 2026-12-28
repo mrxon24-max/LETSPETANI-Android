@@ -1,0 +1,52 @@
+name: Build Poortopia Android WebView Refresh Fix
+
+on:
+  push:
+    branches:
+      - fix/webview-live-world-refresh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare Android source project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p android-source
+          unzip -q Poortopia-Android-WebView-Project-Signature-Fix.zip -d android-source
+          test -d android-source/Poortopia-Android-WebView-Project/app/src/main/java/com/poortopia/android
+
+      - name: Replace WebView entry activity
+        run: |
+          cp android-live-webview/MainActivity.java android-source/Poortopia-Android-WebView-Project/app/src/main/java/com/poortopia/android/MainActivity.java
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        working-directory: android-source/Poortopia-Android-WebView-Project
+        run: gradle --no-daemon --stacktrace assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Poortopia-WebView-Live-Refresh-Fix
+          path: android-source/Poortopia-Android-WebView-Project/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
