@@ -70,11 +70,11 @@ jobs:
           if strings.exists():
               content = strings.read_text()
           else:
-              content = '<?xml version="1.0" encoding="utf-8"?>\\n<resources>\\n</resources>\\n'
-          if re.search(r'<string\\s+name="app_name"[^>]*>.*?</string>', content, flags=re.S):
-              content = re.sub(r'(<string\\s+name="app_name"[^>]*>).*?(</string>)', r'\\1LETSPETANI\\2', content, flags=re.S)
+              content = '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n</resources>\n'
+          if re.search(r'<string\s+name="app_name"[^>]*>.*?</string>', content, flags=re.S):
+              content = re.sub(r'(<string\s+name="app_name"[^>]*>).*?(</string>)', r'\1LETSPETANI\2', content, flags=re.S)
           else:
-              content = content.replace("</resources>", '    <string name="app_name">LETSPETANI</string>\\n</resources>')
+              content = content.replace("</resources>", '    <string name="app_name">LETSPETANI</string>\n</resources>')
           strings.write_text(content)
           for f in p.rglob("AndroidManifest.xml"):
               s=f.read_text()
