@@ -154,5 +154,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: LETSPETANI-Release-APK
-          path: extracted/Poortopia-Android-WebView-Project/app/build/outputs/apk/release/app-release.apk
+          path: extracted/Poortopia-Android-WebView-Project/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
