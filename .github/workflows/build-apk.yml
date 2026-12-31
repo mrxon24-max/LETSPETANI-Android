@@ -64,6 +64,18 @@ jobs:
               s=f.read_text()
               s,n=re.subn(r'(<string\s+name="app_name"[^>]*>).*?(</string>)',r'\1LETSPETANI\2',s,flags=re.S)
               if n: f.write_text(s)
+          values = p / "res/values"
+          values.mkdir(parents=True, exist_ok=True)
+          strings = values / "strings.xml"
+          if strings.exists():
+              content = strings.read_text()
+          else:
+              content = '<?xml version="1.0" encoding="utf-8"?>\\n<resources>\\n</resources>\\n'
+          if re.search(r'<string\\s+name="app_name"[^>]*>.*?</string>', content, flags=re.S):
+              content = re.sub(r'(<string\\s+name="app_name"[^>]*>).*?(</string>)', r'\\1LETSPETANI\\2', content, flags=re.S)
+          else:
+              content = content.replace("</resources>", '    <string name="app_name">LETSPETANI</string>\\n</resources>')
+          strings.write_text(content)
           for f in p.rglob("AndroidManifest.xml"):
               s=f.read_text()
               s=re.sub(r'android:label="[^"]+"','android:label="@string/app_name"',s)
