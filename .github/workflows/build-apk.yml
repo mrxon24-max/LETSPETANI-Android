@@ -106,18 +106,10 @@ jobs:
           PROJECT="extracted/Poortopia-Android-WebView-Project"
           grep -n "signingConfig signingConfigs.debug" "$PROJECT/app/build.gradle"
           test -f "$PROJECT/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
-      - name: Verify Gradle wrapper
-        run: |
-          PROJECT="extracted/Poortopia-Android-WebView-Project"
-          test -f "$PROJECT/gradlew"
-          test -f "$PROJECT/gradle/wrapper/gradle-wrapper.jar"
-          grep -n "distributionUrl" "$PROJECT/gradle/wrapper/gradle-wrapper.properties"
-
       - name: Build APK
         run: |
           cd extracted/Poortopia-Android-WebView-Project
-          chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace assembleDebug
+          gradle --no-daemon --stacktrace assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
