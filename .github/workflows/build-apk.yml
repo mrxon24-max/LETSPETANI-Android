@@ -101,17 +101,58 @@ jobs:
           assert "poortopia-game.nekohost.id" not in java.read_text()
           assert "ca35.enzonic.com" not in java.read_text()
           PY
-      - name: Verify release configuration
+      - name: Configure release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
           PROJECT="extracted/Poortopia-Android-WebView-Project"
-          grep -n "signingConfig signingConfigs.debug" "$PROJECT/app/build.gradle"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/letspetani-release.jks"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("extracted/Poortopia-Android-WebView-Project/app/build.gradle")
+          s = p.read_text()
+          if "signingConfigs.release" not in s:
+              block = '''
+              signingConfigs {
+                  release {
+                      storeFile file(System.getenv("RUNNER_TEMP") + "/letspetani-release.jks")
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+          '''
+              m = re.search(r'(?m)^\s*buildTypes\s*\{', s)
+              if not m:
+                  raise SystemExit("Tidak menemukan blok buildTypes di app/build.gradle")
+              s = s[:m.start()] + block + s[m.start():]
+          s, n = re.subn(r'signingConfig\s+signingConfigs\.debug', 'signingConfig signingConfigs.release', s)
+          if n == 0 and "signingConfig signingConfigs.release" not in s:
+              raise SystemExit("Konfigurasi signing debug tidak ditemukan; hentikan agar tidak menghasilkan APK salah.")
+          p.write_text(s)
+          PY
+          grep -n "signingConfig signingConfigs.release" "$PROJECT/app/build.gradle"
           test -f "$PROJECT/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
-      - name: Build APK
+      - name: Build signed Release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           cd extracted/Poortopia-Android-WebView-Project
-          gradle --no-daemon --stacktrace assembleDebug
-      - name: Upload APK
+          gradle --no-daemon --stacktrace assembleRelease
+      - name: Upload signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: LETSPETANI-APK
-          path: extracted/Poortopia-Android-WebView-Project/app/build/outputs/apk/debug/app-debug.apk
+          name: LETSPETANI-Release-APK
+          path: extracted/Poortopia-Android-WebView-Project/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
