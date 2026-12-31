@@ -76,16 +76,16 @@ jobs:
           p = Path("extracted/Poortopia-Android-WebView-Project")
           java = p / "app/src/main/java/com/poortopia/android/MainActivity.java"
           s = java.read_text()
-          s = s.replace("http://ca35.enzonic.com:25553/", "https://LETSPETANI.nekohost.id/")
-          s = s.replace("https://poortopia-game.nekohost.id/", "https://LETSPETANI.nekohost.id/")
-          s = s.replace("poortopia-game.nekohost.id", "LETSPETANI.nekohost.id")
-          s = s.replace("ca35.enzonic.com", "LETSPETANI.nekohost.id")
+          s = s.replace("http://ca35.enzonic.com:25553/", "https://letspetani.nekohost.id/")
+          s = s.replace("https://poortopia-game.nekohost.id/", "https://letspetani.nekohost.id/")
+          s = s.replace("poortopia-game.nekohost.id", "letspetani.nekohost.id")
+          s = s.replace("ca35.enzonic.com", "letspetani.nekohost.id")
           s = s.replace('("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))', '("https".equalsIgnoreCase(scheme))')
           s = s.replace("ALLOWED_PORT = 25553", "ALLOWED_PORT = 443")
           java.write_text(s)
           config = p / "app/src/main/res/xml/network_security_config.xml"
           config.write_text('<?xml version="1.0" encoding="utf-8"?>\n<network-security-config>\n    <base-config cleartextTrafficPermitted="false" />\n</network-security-config>\n')
-          assert "https://LETSPETANI.nekohost.id/" in java.read_text()
+          assert "https://letspetani.nekohost.id/" in java.read_text()
           assert "poortopia-game.nekohost.id" not in java.read_text()
           assert "ca35.enzonic.com" not in java.read_text()
           PY
