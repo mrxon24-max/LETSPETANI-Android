@@ -1,4 +1,4 @@
-name: Build Poortopia APK
+name: Build LETSPETANI APK
 
 on:
   workflow_dispatch:
@@ -11,34 +11,63 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
-
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
-      - name: Extract existing Android project
+      - name: Extract Android project
         run: |
           mkdir -p extracted
           unzip -o Poortopia-Android-WebView-Project-Signature-Fix.zip -d extracted
-          unzip -o Poortopia-Icon-Pack.zip -d extracted/Poortopia-Android-WebView-Project
-
-      - name: Apply Nekohost HTTPS settings
+      - name: Install LETSPETANI launcher icon and app label
+        run: |
+          PROJECT="extracted/Poortopia-Android-WebView-Project"
+          RES="$PROJECT/app/src/main/res"
+          mkdir -p "$RES"/mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi} "$RES/mipmap-anydpi-v26" "$RES/drawable-nodpi" "$RES/values"
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            cp letspetani-icon.png "$RES/mipmap-$density/ic_launcher.png"
+            cp letspetani-icon.png "$RES/mipmap-$density/ic_launcher_round.png"
+          done
+          cp letspetani-icon.png "$RES/drawable-nodpi/letspetani_launcher_foreground.png"
+          cat > "$RES/values/letspetani_launcher_colors.xml" <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources><color name="letspetani_launcher_background">#160B35</color></resources>
+          XML
+          for name in ic_launcher ic_launcher_round; do
+            cat > "$RES/mipmap-anydpi-v26/$name.xml" <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/letspetani_launcher_background"/>
+            <foreground android:drawable="@drawable/letspetani_launcher_foreground"/>
+          </adaptive-icon>
+          XML
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path("extracted/Poortopia-Android-WebView-Project/app/src/main")
+          for f in p.glob("res/values*/strings.xml"):
+              s=f.read_text()
+              s,n=re.subn(r'(<string\s+name="app_name"[^>]*>).*?(</string>)',r'\1LETSPETANI\2',s,flags=re.S)
+              if n: f.write_text(s)
+          for f in p.rglob("AndroidManifest.xml"):
+              s=f.read_text()
+              s=re.sub(r'android:label="[^"]+"','android:label="@string/app_name"',s)
+              f.write_text(s)
+          PY
+      - name: Apply HTTPS settings
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -55,19 +84,17 @@ jobs:
           assert "https://poortopia-game.nekohost.id/" in java.read_text()
           assert "ca35.enzonic.com" not in java.read_text()
           PY
-
-      - name: Verify Signature-Fix configuration
+      - name: Verify release configuration
         run: |
           PROJECT="extracted/Poortopia-Android-WebView-Project"
           grep -n "signingConfig signingConfigs.debug" "$PROJECT/app/build.gradle"
-
+          test -f "$PROJECT/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
       - name: Build APK
         run: |
           cd extracted/Poortopia-Android-WebView-Project
           gradle assembleDebug
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Poortopia-APK
+          name: LETSPETANI-APK
           path: extracted/Poortopia-Android-WebView-Project/app/build/outputs/apk/debug/app-debug.apk
